@@ -5,6 +5,3 @@ asm2ir_check
 app_ref
 app_ext.ll
 app_full.ll
-/build/
-/heatc
-/.tools/

@@ -51,7 +51,7 @@ def graphics(frames):
     if frames <= 0:
         sys.exit("FRAMES must be positive")
     env = dict(os.environ, FRAMES=str(frames))
-    reference = output("./app_ref", env=env)
+    reference = output("./build/app_ref", env=env)
     actual = output("./build/heatc_check", "--run", "app.heat", env=env)
     if not reference.startswith(f"frames {frames} hash ") or actual != reference:
         sys.exit(f"HW1: {reference!r}\nHeat: {actual!r}")
