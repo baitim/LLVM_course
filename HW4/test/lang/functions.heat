@@ -1,0 +1,19 @@
+grid count[1];
+
+fn tick() {
+  count[0] = count[0] + 1;
+  return count[0];
+}
+
+fn pair(a, b) { return 10*a + b; }
+
+fn factorial(n) {
+  let product = 1;
+  if (n >= 2) { product = n * factorial(n - 1); }
+  return product;
+}
+
+fn main() {
+  # Arguments are evaluated from left to right.
+  return factorial(5) + pair(tick(), tick());
+}

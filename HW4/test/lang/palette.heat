@@ -1,0 +1,8 @@
+fn channel(color, shift) { return (color >> shift) & 255; }
+fn lerp(a, b, frac) { return a + (((b - a) * frac) >> 16); }
+
+fn main() {
+  let a = channel(0xFF280B54, 16);
+  let b = channel(0xFF000004, 16);
+  return 0xFF000000 | (lerp(a, b, 32768) << 16);
+}

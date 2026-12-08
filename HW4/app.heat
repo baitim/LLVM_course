@@ -1,0 +1,147 @@
+# Two 256 x 128 fields share a grid. cur and next are offsets in words.
+const W = 256;
+const H = 128;
+const SCALE = 4;
+const SOURCES = 6;
+const RADIUS = 4;
+const HOT = 65535;
+grid field[65536];
+grid palette[7];
+
+# First six oscillators control x, the next six control y.
+grid p[12];
+grid q[12];
+grid shift[12];
+grid temperature[6];
+
+fn init() {
+  palette[0] = 0xFF000004;
+  palette[1] = 0xFF280B54;
+  palette[2] = 0xFF65156E;
+  palette[3] = 0xFF9F2A63;
+  palette[4] = 0xFFD44842;
+  palette[5] = 0xFFF98C0A;
+  palette[6] = 0xFFFCFFA4;
+
+  let i = 0;
+  while (i < SOURCES) {
+    p[i] = (W / 2 - RADIUS - 2 - random() % (W / 4)) << 8;
+    shift[i] = 4 + random() % 3;
+    q[SOURCES + i] = (H / 2 - RADIUS - 2 - random() % (H / 4)) << 8;
+    shift[SOURCES + i] = 4 + random() % 3;
+    if (i % 3 != 2) { temperature[i] = HOT; }
+    i = i + 1;
+  }
+}
+
+fn disc(base, cx, cy, r, value) {
+  let dy = -r;
+  while (dy <= r) {
+    let dx = -r;
+    while (dx <= r) {
+      let x = cx + dx;
+      let y = cy + dy;
+      if ((dx*dx + dy*dy <= r*r) & (x > 0) & (x < W-1) & (y > 0) & (y < H-1)) {
+        field[base + y*W + x] = value;
+      }
+      dx = dx + 1;
+    }
+    dy = dy + 1;
+  }
+}
+
+fn diffuse(cur, next) {
+  let y = 1;
+  while (y < H - 1) {
+    let x = 1;
+    while (x < W - 1) {
+      let i = cur + y*W + x;
+      field[next + y*W + x] =
+          (field[i] + field[i-1] + field[i+1] + field[i-W] + field[i+W]) / 5;
+      x = x + 1;
+    }
+    y = y + 1;
+  }
+}
+
+fn rotate() {
+  let i = 0;
+  while (i < 2 * SOURCES) {
+    p[i] = p[i] - (q[i] >> shift[i]);
+    q[i] = q[i] + (p[i] >> shift[i]);
+    i = i + 1;
+  }
+}
+
+# EXTB and LERP from app.s, written with i32 operators.
+fn byte(color, shiftBits) { return (color >> shiftBits) & 255; }
+fn lerp(a, b, fraction) { return a + (((b - a) * fraction) >> 16); }
+
+fn heatColor(t) {
+  let pos = t * 6;
+  let idx = pos >> 16;
+  if (idx > 5) { idx = 5; }
+  let fraction = pos - (idx << 16);
+  let c0 = palette[idx];
+  let c1 = palette[idx + 1];
+  let color = 0xFF000000;
+  let sh = 0;
+  while (sh < 24) {
+    let channel = lerp(byte(c0, sh), byte(c1, sh), fraction);
+    color = color | (channel << sh);
+    sh = sh + 8;
+  }
+  return color;
+}
+
+fn draw(cur) {
+  let y = 0;
+  while (y < H) {
+    let x = 0;
+    while (x < W) {
+      let color = heatColor(field[cur + y*W + x]);
+      let dy = 0;
+      while (dy < SCALE) {
+        let dx = 0;
+        while (dx < SCALE) {
+          pixel(SCALE*x + dx, SCALE*y + dy, color);
+          dx = dx + 1;
+        }
+        dy = dy + 1;
+      }
+      x = x + 1;
+    }
+    y = y + 1;
+  }
+  flush();
+}
+
+fn main() {
+  init();
+  let cur = 0;
+  let next = W * H;
+  let frame = 0;
+  while (1) {
+    let step = 0;
+    while (step < 4) {
+      let i = 0;
+      while (i < SOURCES) {
+        disc(cur, W/2 + (p[i] >> 8), H/2 + (q[SOURCES+i] >> 8), RADIUS, temperature[i]);
+        i = i + 1;
+      }
+      diffuse(cur, next);
+      let tmp = cur;
+      cur = next;
+      next = tmp;
+      step = step + 1;
+    }
+    if (frame % 16 == 0) {
+      let cx = 1 + random() % (W - 2);
+      let cy = 1 + random() % (H - 2);
+      disc(cur, cx, cy, 2*RADIUS, HOT);
+    }
+    rotate();
+    draw(cur);
+    frame = frame + 1;
+  }
+}
