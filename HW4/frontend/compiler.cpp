@@ -53,15 +53,6 @@ void Compiler::endFunction(Value *result) {
   ir.ClearInsertionPoint();
 }
 
-Value *Compiler::findLocal(const std::string &name) {
-  for (auto scope = scopes.rbegin(); scope != scopes.rend(); ++scope) {
-    auto found = scope->find(name);
-    if (found != scope->end())
-      return found->second;
-  }
-  return nullptr;
-}
-
 void Compiler::local(const std::string &name, Value *initial, int line) {
   checkGlobal(name, line);
   if (scopes.back().count(name))
@@ -75,8 +66,11 @@ void Compiler::local(const std::string &name, Value *initial, int line) {
 }
 
 Value *Compiler::variable(const std::string &name, int line) {
-  if (Value *slot = findLocal(name))
-    return slot;
+  for (auto scope = scopes.rbegin(); scope != scopes.rend(); ++scope) {
+    auto found = scope->find(name);
+    if (found != scope->end())
+      return found->second;
+  }
   fail(line, "expected a local variable: " + name);
 }
 

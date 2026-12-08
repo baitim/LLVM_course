@@ -1,4 +1,3 @@
-"""Run the grammar examples and compare every drawn pixel with the HW1 program."""
 import os
 from pathlib import Path
 import subprocess
@@ -6,15 +5,8 @@ import sys
 from tempfile import TemporaryDirectory
 
 
-def run(*args, env=None):
-    return subprocess.run(args, text=True, capture_output=True, env=env, timeout=120)
-
-
 def output(*args, env=None):
-    result = run(*args, env=env)
-    if result.returncode:
-        sys.exit(f"{' '.join(map(str, args))} failed ({result.returncode})\n{result.stderr}")
-    return result.stdout.strip()
+    return subprocess.check_output(args, text=True, env=env, timeout=120).strip()
 
 
 def examples():
@@ -48,7 +40,8 @@ def diagnostics():
         source = Path(directory) / "bad.heat"
         for program, expected in cases:
             source.write_text(program)
-            result = run("./heatc", "--emit-ir", source)
+            result = subprocess.run(["./heatc", "--emit-ir", source],
+                                    capture_output=True, text=True, timeout=120)
             if result.returncode != 1 or result.stdout or expected not in result.stderr:
                 sys.exit(f"unexpected diagnostic for {program!r}\n{result.stderr}")
     print(f"diagnostics: {len(cases)} passed")

@@ -26,12 +26,11 @@ class Compiler {
   std::map<std::string, llvm::ConstantInt *> constants;
   llvm::Function *function = nullptr;
 
-  llvm::Value *findLocal(const std::string &name);
+  llvm::Module &module;
   void checkGlobal(const std::string &name, int line);
   llvm::BasicBlock *block(const char *name);
 
 public:
-  llvm::Module &module;
   llvm::IRBuilder<> ir;
   llvm::FunctionCallee pixel, flush, random;
 
